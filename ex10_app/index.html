@@ -1,0 +1,3950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090910">
+
+    <title>Magrathea — Mission Control</title>
+
+    <!--
+        VERIFIED DEPARTURE DATE
+        Start: December 9, 2026, 08:00 AM, Amman
+        Duration: 5 weeks = 35 days
+        Departure: Wednesday, January 13, 2027, 08:00 AM
+        Amman timezone: UTC+03:00
+        UTC departure: January 13, 2027, 05:00 AM
+
+        All resources are embedded.
+        No internet connection or external dependencies required.
+        First launch starts with an empty task list.
+    -->
+
+    <style>
+        /* =========================================
+           01. DESIGN SYSTEM
+        ========================================= */
+
+        :root {
+            color-scheme: dark;
+
+            --background: #090910;
+            --surface: #11111c;
+            --surface-light: #181824;
+            --border: rgba(193, 180, 255, 0.12);
+
+            --primary: #c4b5fd;
+            --primary-strong: #a78bfa;
+            --primary-dark: #7960cc;
+
+            --text: #f4f1fc;
+            --muted: #a09caf;
+            --green: #83d9b5;
+            --red: #f09cae;
+
+            --radius: 24px;
+            --transition: 220ms ease;
+
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+
+            background:
+                radial-gradient(
+                    ellipse at 85% 0%,
+                    rgba(104, 72, 168, 0.13),
+                    transparent 38%
+                ),
+                radial-gradient(
+                    ellipse at 0% 90%,
+                    rgba(74, 56, 130, 0.08),
+                    transparent 35%
+                ),
+                var(--background);
+
+            color: var(--text);
+
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Arial,
+                sans-serif;
+
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button,
+        input {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        a:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 4px;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        ::selection {
+            color: #100d1d;
+            background: var(--primary);
+        }
+
+        svg {
+            display: block;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.65;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* =========================================
+           02. APPLICATION SHELL
+        ========================================= */
+
+        .app {
+            max-width: 1510px;
+            margin: 0 auto;
+            padding: 0 48px;
+        }
+
+        .header {
+            height: 94px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-mark {
+            width: 46px;
+            height: 46px;
+
+            display: grid;
+            place-items: center;
+
+            border: 1px solid rgba(196, 181, 253, 0.26);
+            border-radius: 15px;
+
+            background: linear-gradient(
+                145deg,
+                #29213e,
+                #14111f
+            );
+
+            color: var(--primary);
+        }
+
+        .brand-mark svg {
+            width: 30px;
+            height: 30px;
+        }
+
+        .brand-name {
+            font-size: 19px;
+            font-weight: 650;
+            letter-spacing: -0.7px;
+        }
+
+        .brand-subtitle {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .mission-reference {
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            color: var(--muted);
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+
+            padding: 10px 15px;
+            border: 1px solid rgba(131, 217, 181, 0.14);
+            border-radius: 30px;
+
+            background: rgba(131, 217, 181, 0.045);
+            color: var(--green);
+
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            flex-shrink: 0;
+
+            background: var(--green);
+            border-radius: 50%;
+
+            box-shadow: 0 0 12px rgba(131, 217, 181, 0.3);
+            animation: statusPulse 3s infinite;
+        }
+
+        .dashboard-heading {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+
+            gap: 20px;
+            margin: 40px 0 26px;
+        }
+
+        .eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+
+            margin: 0 0 12px;
+
+            color: var(--primary);
+            font-size: 10px;
+            font-weight: 650;
+            letter-spacing: 2.4px;
+            text-transform: uppercase;
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 18px;
+            height: 1px;
+            background: var(--primary);
+        }
+
+        .dashboard-heading h1 {
+            margin: 0;
+            font-size: clamp(32px, 4vw, 45px);
+            font-weight: 550;
+            letter-spacing: -2px;
+            line-height: 1.15;
+        }
+
+        .dashboard-heading p.description {
+            margin: 10px 0 0;
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+
+        .dashboard-date {
+            flex-shrink: 0;
+            color: var(--muted);
+            text-align: right;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .dashboard-date strong {
+            display: block;
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 550;
+        }
+
+        /* =========================================
+           03. BENTO GRID
+        ========================================= */
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.9fr) minmax(310px, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        .panel {
+            position: relative;
+            min-width: 0;
+
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+
+            background: linear-gradient(
+                145deg,
+                rgba(24, 23, 37, 0.92),
+                rgba(15, 15, 24, 0.98)
+            );
+
+            box-shadow: var(--shadow);
+        }
+
+        .panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .panel-label {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 650;
+            letter-spacing: 1.7px;
+            text-transform: uppercase;
+        }
+
+        .panel-label .icon {
+            width: 17px;
+            height: 17px;
+            color: var(--primary);
+        }
+
+        .panel h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 580;
+            letter-spacing: -0.6px;
+        }
+
+        /* =========================================
+           04. CINEMATIC HERO
+        ========================================= */
+
+        .hero {
+            min-height: 380px;
+            overflow: hidden;
+            isolation: isolate;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+
+            padding: 29px;
+
+            background:
+                radial-gradient(
+                    ellipse at 85% 45%,
+                    rgba(121, 84, 181, 0.23),
+                    transparent 55%
+                ),
+                linear-gradient(
+                    120deg,
+                    #191525 0%,
+                    #151322 45%,
+                    #11111d 100%
+                );
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+
+            background: linear-gradient(
+                90deg,
+                #171322 0%,
+                rgba(23, 19, 34, 0.97) 24%,
+                rgba(23, 19, 34, 0.58) 55%,
+                transparent 85%
+            );
+
+            pointer-events: none;
+        }
+
+        .planet-scene {
+            position: absolute;
+            z-index: -2;
+
+            right: -40px;
+            top: -15px;
+
+            width: 68%;
+            height: 105%;
+
+            pointer-events: none;
+        }
+
+        .planet-scene > svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .planet-float {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: planetFloat 9s ease-in-out infinite;
+        }
+
+        .hero-top {
+            position: relative;
+            z-index: 1;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .mission-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+
+            padding: 8px 11px;
+
+            border: 1px solid rgba(196, 181, 253, 0.18);
+            border-radius: 7px;
+
+            background: rgba(196, 181, 253, 0.05);
+
+            color: var(--primary);
+
+            font-size: 9px;
+            font-weight: 650;
+            letter-spacing: 1.5px;
+        }
+
+        .hero-coordinate {
+            color: #c2b9d6;
+            font-size: 10px;
+            letter-spacing: 1.5px;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 430px;
+            margin: 23px 0;
+        }
+
+        .destination-label {
+            margin: 0 0 8px;
+
+            color: var(--muted);
+            font-size: 11px;
+            letter-spacing: 2.6px;
+            text-transform: uppercase;
+        }
+
+        .hero h2 {
+            margin: 0;
+
+            font-size: clamp(38px, 4.4vw, 69px);
+            font-weight: 550;
+            line-height: 1.02;
+            letter-spacing: -3px;
+
+            color: #f4eeff;
+        }
+
+        .hero-description {
+            max-width: 310px;
+            margin: 15px 0 0;
+
+            color: #bcb4cd;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .hero-bottom {
+            position: relative;
+            z-index: 1;
+        }
+
+        .countdown-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            margin-bottom: 12px;
+
+            color: #c3b8d5;
+            font-size: 10px;
+            font-weight: 550;
+            letter-spacing: 1.8px;
+        }
+
+        .countdown-label .icon {
+            width: 15px;
+            height: 15px;
+        }
+
+        .countdown {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .time-unit {
+            min-width: 0;
+            width: 77px;
+
+            padding: 13px 7px 11px;
+
+            border: 1px solid rgba(196, 181, 253, 0.16);
+            border-radius: 12px;
+
+            background: rgba(15, 13, 25, 0.66);
+            backdrop-filter: blur(12px);
+
+            text-align: center;
+        }
+
+        .time-value {
+            display: block;
+
+            color: #f5efff;
+            font-size: clamp(25px, 3vw, 32px);
+            font-weight: 500;
+            line-height: 1;
+            letter-spacing: -1px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .time-caption {
+            display: block;
+            margin-top: 8px;
+
+            color: #aaa1bb;
+            font-size: 8px;
+            font-weight: 600;
+            letter-spacing: 1.3px;
+        }
+
+        .time-separator {
+            padding-top: 17px;
+
+            font-size: 20px;
+            color: var(--primary);
+            opacity: 0.5;
+        }
+
+        .departure-caption {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+
+            margin-top: 13px;
+
+            color: #b9b0cb;
+            font-size: 11px;
+        }
+
+        .departure-caption .icon {
+            width: 13px;
+            height: 13px;
+        }
+
+        /* =========================================
+           05. MISSION READINESS
+        ========================================= */
+
+        .readiness-panel {
+            min-height: 380px;
+            padding: 26px;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .readiness-panel h2 {
+            margin-top: 12px;
+        }
+
+        .readiness-visual {
+            position: relative;
+            width: 190px;
+            height: 190px;
+            margin: 12px auto;
+        }
+
+        .readiness-ring {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ring-track {
+            fill: none;
+            stroke: rgba(196, 181, 253, 0.085);
+            stroke-width: 9;
+        }
+
+        .ring-progress {
+            fill: none;
+            stroke: url(#readinessGradient);
+            stroke-width: 9;
+            stroke-linecap: round;
+
+            transform: rotate(-90deg);
+            transform-origin: 100px 100px;
+
+            transition: stroke-dashoffset 750ms
+                cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .readiness-center {
+            position: absolute;
+            inset: 0;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .readiness-number {
+            font-size: 49px;
+            font-weight: 500;
+            letter-spacing: -3px;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .readiness-center small {
+            margin-top: 9px;
+
+            color: var(--muted);
+            font-size: 9px;
+            letter-spacing: 2px;
+        }
+
+        .readiness-message {
+            min-height: 18px;
+
+            text-align: center;
+            color: var(--primary);
+
+            font-size: 12px;
+            font-weight: 550;
+        }
+
+        .readiness-footer {
+            margin-top: 15px;
+        }
+
+        .progress-details {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+
+        .progress-details span:first-child {
+            color: var(--muted);
+        }
+
+        .progress-details strong {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            overflow: hidden;
+
+            border-radius: 10px;
+            background: rgba(196, 181, 253, 0.09);
+        }
+
+        .progress-fill {
+            width: 0;
+            height: 100%;
+
+            border-radius: inherit;
+            background: linear-gradient(
+                90deg,
+                #8264d6,
+                #d4c6ff
+            );
+
+            transition: width 650ms
+                cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* =========================================
+           06. TASK MANAGEMENT
+        ========================================= */
+
+        .tasks-panel {
+            padding: 28px;
+            min-height: 435px;
+        }
+
+        .task-heading {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 15px;
+
+            margin-bottom: 24px;
+        }
+
+        .task-heading h2 {
+            margin-top: 10px;
+        }
+
+        .section-description {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .task-count-badge {
+            display: inline-flex;
+            align-items: center;
+
+            white-space: nowrap;
+            padding: 8px 12px;
+
+            border: 1px solid var(--border);
+            border-radius: 8px;
+
+            color: var(--primary);
+            background: rgba(196, 181, 253, 0.045);
+
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .task-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-wrapper {
+            min-width: 0;
+            flex: 1;
+
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            padding: 0 15px;
+
+            border: 1px solid var(--border);
+            border-radius: 11px;
+
+            background: rgba(8, 8, 15, 0.5);
+
+            transition:
+                border-color var(--transition),
+                box-shadow var(--transition);
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--primary-strong);
+            box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.08);
+        }
+
+        .input-wrapper .icon {
+            width: 17px;
+            height: 17px;
+            color: var(--muted);
+        }
+
+        .task-input {
+            min-width: 0;
+            width: 100%;
+            height: 49px;
+
+            padding: 0;
+            border: none;
+            outline: none;
+
+            background: transparent;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .task-input:focus-visible {
+            outline: none;
+        }
+
+        .task-input::placeholder {
+            color: #8b859d;
+        }
+
+        .add-button {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+
+            padding: 0 19px;
+            min-height: 51px;
+
+            white-space: nowrap;
+
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 11px;
+
+            background: linear-gradient(
+                135deg,
+                #d0c1ff,
+                #ae98ed
+            );
+
+            color: #1d142e;
+            font-size: 12px;
+            font-weight: 700;
+
+            box-shadow: 0 5px 20px rgba(167, 139, 250, 0.1);
+
+            transition:
+                transform var(--transition),
+                box-shadow var(--transition),
+                filter var(--transition);
+        }
+
+        .add-button .icon {
+            width: 16px;
+            height: 16px;
+            stroke-width: 2;
+        }
+
+        .add-button:not(:disabled):hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+            box-shadow: 0 8px 24px rgba(167, 139, 250, 0.2);
+        }
+
+        .add-button:not(:disabled):active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .task-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+
+            margin: 23px 0 17px;
+            padding-bottom: 16px;
+
+            border-bottom: 1px solid var(--border);
+        }
+
+        .filters {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+
+            padding: 4px;
+
+            border: 1px solid rgba(196, 181, 253, 0.08);
+            border-radius: 10px;
+
+            background: rgba(8, 8, 15, 0.32);
+        }
+
+        .filter-button {
+            padding: 8px 14px;
+
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 550;
+
+            transition:
+                background var(--transition),
+                color var(--transition);
+        }
+
+        .filter-button:hover {
+            color: var(--text);
+        }
+
+        .filter-button.active {
+            color: #e2d8ff;
+            background: #2b243b;
+        }
+
+        .filter-summary {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .task-row {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+
+            padding: 13px 14px;
+
+            border: 1px solid rgba(196, 181, 253, 0.09);
+            border-radius: 12px;
+
+            background: rgba(196, 181, 253, 0.025);
+
+            transition:
+                background var(--transition),
+                border-color var(--transition),
+                transform var(--transition);
+        }
+
+        .task-row:hover {
+            border-color: rgba(196, 181, 253, 0.22);
+            background: rgba(196, 181, 253, 0.045);
+        }
+
+        .task-row.new-task {
+            animation: taskEnter 350ms ease both;
+        }
+
+        .task-check {
+            position: relative;
+
+            width: 23px;
+            height: 23px;
+            flex-shrink: 0;
+
+            display: grid;
+            place-items: center;
+
+            cursor: pointer;
+        }
+
+        .task-checkbox {
+            appearance: none;
+
+            width: 23px;
+            height: 23px;
+            margin: 0;
+
+            border: 1px solid rgba(196, 181, 253, 0.38);
+            border-radius: 7px;
+
+            background: rgba(196, 181, 253, 0.025);
+
+            cursor: pointer;
+
+            transition:
+                background var(--transition),
+                border-color var(--transition);
+        }
+
+        .task-checkbox:checked {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .task-check .icon {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+
+            opacity: 0;
+            color: #211737;
+            stroke-width: 2.4;
+
+            pointer-events: none;
+            transform: scale(0.6);
+
+            transition:
+                opacity var(--transition),
+                transform var(--transition);
+        }
+
+        .task-checkbox:checked + .icon {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .task-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-name {
+            display: block;
+
+            overflow-wrap: anywhere;
+
+            color: var(--text);
+            font-size: 13px;
+            line-height: 1.5;
+
+            transition: color var(--transition);
+            cursor: pointer;
+        }
+
+        .task-meta {
+            display: block;
+            margin-top: 5px;
+
+            color: var(--muted);
+            font-size: 10px;
+            letter-spacing: 0.3px;
+        }
+
+        .task-row.completed .task-name {
+            color: var(--muted);
+            text-decoration: line-through;
+        }
+
+        .task-row.completed .task-meta {
+            color: var(--green);
+        }
+
+        .delete-button {
+            display: grid;
+            place-items: center;
+
+            width: 35px;
+            height: 35px;
+            flex-shrink: 0;
+
+            border: 1px solid transparent;
+            border-radius: 8px;
+
+            background: transparent;
+            color: var(--muted);
+
+            transition:
+                background var(--transition),
+                color var(--transition),
+                border-color var(--transition);
+        }
+
+        .delete-button .icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .delete-button:hover {
+            color: var(--red);
+            background: rgba(240, 156, 174, 0.08);
+            border-color: rgba(240, 156, 174, 0.12);
+        }
+
+        /* =========================================
+           07. EMPTY STATE
+        ========================================= */
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+
+            padding: 27px 12px 23px;
+            text-align: center;
+        }
+
+        .empty-illustration {
+            position: relative;
+
+            width: 74px;
+            height: 74px;
+
+            display: grid;
+            place-items: center;
+
+            margin-bottom: 18px;
+            border: 1px solid rgba(196, 181, 253, 0.12);
+            border-radius: 25px;
+
+            background: radial-gradient(
+                circle,
+                rgba(167, 139, 250, 0.13),
+                rgba(167, 139, 250, 0.015)
+            );
+
+            color: var(--primary);
+        }
+
+        .empty-illustration::before {
+            content: "";
+            position: absolute;
+            inset: -7px;
+
+            border: 1px dashed rgba(196, 181, 253, 0.1);
+            border-radius: 30px;
+
+            pointer-events: none;
+        }
+
+        .empty-illustration .icon {
+            width: 32px;
+            height: 32px;
+            stroke-width: 1.3;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 8px;
+            font-size: 16px;
+            font-weight: 550;
+        }
+
+        .empty-state p {
+            max-width: 280px;
+            margin: 0;
+
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .empty-action {
+            margin-top: 16px;
+            padding: 7px 10px;
+
+            border: 0;
+            border-radius: 6px;
+
+            background: transparent;
+            color: var(--primary);
+
+            font-size: 12px;
+            font-weight: 600;
+
+            transition: background var(--transition);
+        }
+
+        .empty-action:hover {
+            background: rgba(196, 181, 253, 0.09);
+        }
+
+        /* =========================================
+           08. STATISTICS
+        ========================================= */
+
+        .side-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .statistics-panel {
+            padding: 24px;
+        }
+
+        .statistics-panel h2 {
+            margin-top: 11px;
+        }
+
+        .statistics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 9px;
+
+            margin-top: 22px;
+        }
+
+        .stat-card {
+            min-width: 0;
+            padding: 14px 10px;
+
+            border: 1px solid rgba(196, 181, 253, 0.09);
+            border-radius: 12px;
+
+            background: rgba(196, 181, 253, 0.025);
+
+            transition:
+                transform var(--transition),
+                background var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            background: rgba(196, 181, 253, 0.055);
+        }
+
+        .stat-icon {
+            width: 30px;
+            height: 30px;
+
+            display: grid;
+            place-items: center;
+
+            border-radius: 8px;
+            background: rgba(196, 181, 253, 0.08);
+            color: var(--primary);
+        }
+
+        .stat-icon .icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .stat-card.done .stat-icon {
+            color: var(--green);
+            background: rgba(131, 217, 181, 0.08);
+        }
+
+        .stat-card.pending .stat-icon {
+            color: #ebc696;
+            background: rgba(235, 198, 150, 0.07);
+        }
+
+        .stat-value {
+            display: block;
+
+            margin-top: 12px;
+
+            font-size: 29px;
+            font-weight: 500;
+            letter-spacing: -1px;
+            font-variant-numeric: tabular-nums;
+            overflow-wrap: anywhere;
+        }
+
+        .stat-label {
+            display: block;
+            margin-top: 5px;
+
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        /* =========================================
+           09. JOURNEY CARD
+        ========================================= */
+
+        .journey-panel {
+            padding: 24px;
+            overflow: hidden;
+        }
+
+        .journey-panel h2 {
+            margin-top: 10px;
+        }
+
+        .journey-route {
+            position: relative;
+
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+
+            margin: 23px 0;
+        }
+
+        .route-line {
+            position: absolute;
+            top: 20px;
+            left: 24px;
+            right: 24px;
+
+            border-top: 1px dashed rgba(196, 181, 253, 0.32);
+        }
+
+        .route-line::after {
+            content: "";
+
+            position: absolute;
+            top: -3px;
+            left: 50%;
+
+            width: 5px;
+            height: 5px;
+
+            background: var(--primary);
+            border-radius: 50%;
+        }
+
+        .route-point {
+            position: relative;
+        }
+
+        .route-point.arrival {
+            text-align: right;
+        }
+
+        .route-icon {
+            width: 42px;
+            height: 42px;
+
+            display: grid;
+            place-items: center;
+
+            margin-bottom: 12px;
+
+            border: 1px solid rgba(196, 181, 253, 0.16);
+            border-radius: 13px;
+
+            background: #1c192a;
+            color: var(--primary);
+        }
+
+        .route-point.arrival .route-icon {
+            margin-left: auto;
+            background: #2b2240;
+        }
+
+        .route-icon .icon {
+            width: 22px;
+            height: 22px;
+        }
+
+        .route-point small {
+            color: var(--muted);
+            font-size: 9px;
+            letter-spacing: 1.5px;
+        }
+
+        .route-point strong {
+            display: block;
+
+            margin-top: 6px;
+
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .journey-information {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+        }
+
+        .information-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+
+            font-size: 11px;
+        }
+
+        .information-row span {
+            color: var(--muted);
+        }
+
+        .information-row strong {
+            text-align: right;
+            font-weight: 550;
+        }
+
+        /* =========================================
+           10. FOOTER & NOTIFICATIONS
+        ========================================= */
+
+        .footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+
+            margin-top: 30px;
+            padding: 22px 0 28px;
+
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+
+            font-size: 11px;
+        }
+
+        .footer-storage {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .footer-storage .icon {
+            width: 15px;
+            height: 15px;
+            color: var(--green);
+        }
+
+        .storage-warning {
+            margin-top: 18px;
+            padding: 14px 17px;
+
+            border: 1px solid rgba(240, 156, 174, 0.24);
+            border-radius: 12px;
+
+            background: rgba(240, 156, 174, 0.06);
+            color: var(--red);
+
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .storage-warning[hidden] {
+            display: none;
+        }
+
+        .toast {
+            position: fixed;
+            z-index: 100;
+
+            right: 24px;
+            bottom: 24px;
+
+            display: flex;
+            align-items: center;
+            gap: 11px;
+
+            max-width: calc(100% - 48px);
+            padding: 15px 20px;
+
+            border: 1px solid rgba(196, 181, 253, 0.2);
+            border-radius: 13px;
+
+            background: #211c30;
+            color: var(--text);
+
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.45);
+
+            font-size: 13px;
+
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+
+            transition:
+                opacity 250ms ease,
+                transform 250ms ease;
+        }
+
+        .toast.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast .icon {
+            color: var(--primary);
+        }
+
+        /* =========================================
+           11. MOTION
+        ========================================= */
+
+        @keyframes planetFloat {
+            0%, 100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-7px);
+            }
+        }
+
+        @keyframes statusPulse {
+            0%, 100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @keyframes taskEnter {
+            from {
+                opacity: 0;
+                transform: translateY(7px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pageEnter {
+            from {
+                opacity: 0;
+                transform: translateY(9px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        main {
+            animation: pageEnter 550ms ease both;
+        }
+
+        /* =========================================
+           12. RESPONSIVE DESIGN
+        ========================================= */
+
+        @media (max-width: 1100px) {
+            .app {
+                padding: 0 28px;
+            }
+
+            .bento-grid {
+                grid-template-columns:
+                    minmax(0, 1.6fr)
+                    minmax(290px, 1fr);
+
+                gap: 18px;
+            }
+
+            .hero,
+            .tasks-panel {
+                padding: 23px;
+            }
+
+            .readiness-panel,
+            .statistics-panel,
+            .journey-panel {
+                padding: 21px;
+            }
+
+            .side-stack {
+                gap: 18px;
+            }
+
+            .hero-coordinate {
+                display: none;
+            }
+        }
+
+        @media (max-width: 850px) {
+            .bento-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .hero {
+                min-height: 380px;
+            }
+
+            .hero h2 {
+                font-size: 62px;
+            }
+
+            .hero-coordinate {
+                display: block;
+            }
+
+            .planet-scene {
+                right: -10px;
+                width: 65%;
+            }
+
+            .readiness-panel {
+                min-height: 365px;
+            }
+
+            .side-stack {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: stretch;
+            }
+
+            .tasks-panel {
+                min-height: 390px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .app {
+                padding: 0 15px;
+            }
+
+            .header {
+                height: 77px;
+                gap: 12px;
+            }
+
+            .brand {
+                gap: 9px;
+            }
+
+            .brand-mark {
+                width: 39px;
+                height: 39px;
+                border-radius: 12px;
+            }
+
+            .brand-mark svg {
+                width: 25px;
+                height: 25px;
+            }
+
+            .brand-name {
+                font-size: 17px;
+            }
+
+            .brand-subtitle {
+                font-size: 8px;
+                letter-spacing: 1.8px;
+            }
+
+            .mission-reference {
+                display: none;
+            }
+
+            .connection-status {
+                padding: 8px 10px;
+                font-size: 9px;
+            }
+
+            .dashboard-heading {
+                align-items: flex-start;
+                flex-direction: column;
+
+                gap: 15px;
+                margin: 29px 0 22px;
+            }
+
+            .dashboard-heading h1 {
+                font-size: 33px;
+                letter-spacing: -1.5px;
+            }
+
+            .dashboard-heading p.description {
+                font-size: 12px;
+            }
+
+            .dashboard-date {
+                text-align: left;
+                font-size: 10px;
+            }
+
+            .dashboard-date strong {
+                display: inline;
+                margin-right: 6px;
+                font-size: 11px;
+            }
+
+            .panel {
+                border-radius: 19px;
+            }
+
+            .hero {
+                min-height: 410px;
+                padding: 20px;
+            }
+
+            .hero h2 {
+                font-size: clamp(37px, 10vw, 54px);
+                letter-spacing: -2px;
+            }
+
+            .hero-coordinate {
+                display: none;
+            }
+
+            .hero-content {
+                margin-top: 35px;
+            }
+
+            .hero-description {
+                max-width: 240px;
+                font-size: 12px;
+            }
+
+            .planet-scene {
+                width: 100%;
+                height: 85%;
+
+                top: -8px;
+                right: -100px;
+
+                opacity: 0.85;
+            }
+
+            .hero::after {
+                background: linear-gradient(
+                    90deg,
+                    #171322,
+                    rgba(23, 19, 34, 0.7) 40%,
+                    transparent
+                );
+            }
+
+            .countdown {
+                gap: 5px;
+            }
+
+            .time-unit {
+                flex: 1;
+                max-width: 77px;
+                padding: 12px 4px;
+            }
+
+            .time-caption {
+                font-size: 8px;
+                letter-spacing: 0.7px;
+            }
+
+            .time-separator {
+                font-size: 16px;
+            }
+
+            .time-value {
+                font-size: 27px;
+            }
+
+            .tasks-panel {
+                padding: 19px;
+            }
+
+            .task-heading {
+                flex-wrap: wrap;
+            }
+
+            .task-form {
+                flex-wrap: wrap;
+            }
+
+            .input-wrapper {
+                flex-basis: 100%;
+            }
+
+            .task-input {
+                font-size: 16px;
+            }
+
+            .add-button {
+                width: 100%;
+                min-height: 45px;
+            }
+
+            .task-toolbar {
+                gap: 11px;
+            }
+
+            .filter-button {
+                padding: 9px 11px;
+            }
+
+            .task-row {
+                padding: 11px;
+                gap: 10px;
+            }
+
+            .delete-button {
+                width: 40px;
+                height: 40px;
+            }
+
+            .side-stack {
+                display: flex;
+            }
+
+            .statistics-grid {
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .footer {
+                font-size: 10px;
+                line-height: 1.6;
+            }
+
+            .toast {
+                right: 15px;
+                bottom: 15px;
+                max-width: calc(100% - 30px);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =========================================
+         INLINE SVG ICON LIBRARY
+    ========================================== -->
+
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="0"
+        height="0"
+        aria-hidden="true"
+        style="position: absolute; overflow: hidden;"
+    >
+        <defs>
+
+            <symbol id="icon-planet" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="6.5"/>
+                <ellipse
+                    cx="12"
+                    cy="12"
+                    rx="11"
+                    ry="3.7"
+                    transform="rotate(-35 12 12)"
+                />
+            </symbol>
+
+            <symbol id="icon-clock" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 2"/>
+            </symbol>
+
+            <symbol id="icon-calendar" viewBox="0 0 24 24">
+                <rect x="3" y="5" width="18" height="16" rx="3"/>
+                <path d="M7 3v4M17 3v4M3 10h18"/>
+            </symbol>
+
+            <symbol id="icon-activity" viewBox="0 0 24 24">
+                <path d="M3 12h4l3-8 4 16 3-8h4"/>
+            </symbol>
+
+            <symbol id="icon-list" viewBox="0 0 24 24">
+                <path d="M9 6h12M9 12h12M9 18h12"/>
+                <rect x="3" y="4.5" width="3" height="3" rx=".5"/>
+                <rect x="3" y="10.5" width="3" height="3" rx=".5"/>
+                <rect x="3" y="16.5" width="3" height="3" rx=".5"/>
+            </symbol>
+
+            <symbol id="icon-plus" viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14"/>
+            </symbol>
+
+            <symbol id="icon-check" viewBox="0 0 24 24">
+                <path d="m5 12 4 4L19 6"/>
+            </symbol>
+
+            <symbol id="icon-trash" viewBox="0 0 24 24">
+                <path d="M3 6h18M9 6V3h6v3M6 6l1 14h10l1-14"/>
+                <path d="M10 10v6M14 10v6"/>
+            </symbol>
+
+            <symbol id="icon-chart" viewBox="0 0 24 24">
+                <path d="M4 3v17h17M8 15v-4M13 15V6M18 15V9"/>
+            </symbol>
+
+            <symbol id="icon-check-circle" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="m8 12 3 3 5-6"/>
+            </symbol>
+
+            <symbol id="icon-layers" viewBox="0 0 24 24">
+                <path d="m12 3 9 5-9 5-9-5 9-5z"/>
+                <path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>
+            </symbol>
+
+            <symbol id="icon-route" viewBox="0 0 24 24">
+                <circle cx="5" cy="6" r="2"/>
+                <circle cx="19" cy="18" r="2"/>
+                <path d="M7 6h8a4 4 0 0 1 0 8H9a2 2 0 0 0 0 4h8"/>
+            </symbol>
+
+            <symbol id="icon-city" viewBox="0 0 24 24">
+                <path d="M3 21h18M5 21V9h5v12M10 21V3h8v18M18 21V12h3v9"/>
+                <path d="M13 7h2M13 11h2M13 15h2"/>
+            </symbol>
+
+            <symbol id="icon-shield" viewBox="0 0 24 24">
+                <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3z"/>
+                <path d="m8 12 3 3 5-6"/>
+            </symbol>
+
+            <symbol id="icon-clipboard" viewBox="0 0 24 24">
+                <rect x="5" y="5" width="14" height="16" rx="2"/>
+                <rect x="9" y="3" width="6" height="4" rx="1"/>
+                <path d="M9 12h6M9 16h4"/>
+            </symbol>
+
+        </defs>
+    </svg>
+
+    <div class="app">
+
+        <!-- =====================================
+             HEADER
+        ====================================== -->
+
+        <header class="header">
+
+            <div class="brand">
+
+                <div class="brand-mark">
+                    <svg class="icon" aria-hidden="true">
+                        <use href="#icon-planet"/>
+                    </svg>
+                </div>
+
+                <div>
+                    <div class="brand-name">magrathea.</div>
+                    <div class="brand-subtitle">Mission Control</div>
+                </div>
+
+            </div>
+
+            <div class="header-right">
+
+                <span class="mission-reference">
+                    MISSION / MG–001
+                </span>
+
+                <div class="connection-status">
+                    <span class="status-dot"></span>
+                    <span>System operational</span>
+                </div>
+
+            </div>
+
+        </header>
+
+        <main>
+
+            <!-- DASHBOARD INTRODUCTION -->
+
+            <section class="dashboard-heading">
+
+                <div>
+                    <p class="eyebrow">Relocation command center</p>
+
+                    <h1>Beyond the horizon.</h1>
+
+                    <p class="description">
+                        A new world awaits. Let's make every detail count.
+                    </p>
+                </div>
+
+                <div class="dashboard-date">
+                    <strong id="currentDate">Loading date...</strong>
+                    Amman · Mission local time
+                </div>
+
+            </section>
+
+            <div class="bento-grid">
+
+                <!-- =============================
+                     CINEMATIC DESTINATION HERO
+                ============================== -->
+
+                <section class="panel hero" aria-labelledby="destinationTitle">
+
+                    <!-- Custom SVG planet artwork -->
+
+                    <div class="planet-scene" aria-hidden="true">
+
+                        <svg
+                            viewBox="0 0 560 430"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+
+                            <defs>
+
+                                <radialGradient id="spaceAtmosphere">
+                                    <stop
+                                        offset="0%"
+                                        stop-color="#9671d8"
+                                        stop-opacity=".24"
+                                    />
+                                    <stop
+                                        offset="100%"
+                                        stop-color="#9671d8"
+                                        stop-opacity="0"
+                                    />
+                                </radialGradient>
+
+                                <radialGradient
+                                    id="planetSurface"
+                                    cx="27%"
+                                    cy="23%"
+                                    r="85%"
+                                >
+                                    <stop offset="0%" stop-color="#f1d9ff"/>
+                                    <stop offset="20%" stop-color="#bba1df"/>
+                                    <stop offset="45%" stop-color="#7b64a5"/>
+                                    <stop offset="72%" stop-color="#3f325e"/>
+                                    <stop offset="100%" stop-color="#151021"/>
+                                </radialGradient>
+
+                                <radialGradient
+                                    id="planetShadow"
+                                    cx="18%"
+                                    cy="18%"
+                                    r="90%"
+                                >
+                                    <stop
+                                        offset="0%"
+                                        stop-color="#ffffff"
+                                        stop-opacity=".02"
+                                    />
+                                    <stop
+                                        offset="60%"
+                                        stop-color="#160e2c"
+                                        stop-opacity=".05"
+                                    />
+                                    <stop
+                                        offset="100%"
+                                        stop-color="#080710"
+                                        stop-opacity=".8"
+                                    />
+                                </radialGradient>
+
+                                <linearGradient
+                                    id="orbitColor"
+                                    x1="0%"
+                                    y1="0%"
+                                    x2="100%"
+                                    y2="100%"
+                                >
+                                    <stop
+                                        offset="0%"
+                                        stop-color="#f5ddff"
+                                        stop-opacity=".8"
+                                    />
+                                    <stop
+                                        offset="40%"
+                                        stop-color="#b99ce7"
+                                        stop-opacity=".45"
+                                    />
+                                    <stop
+                                        offset="100%"
+                                        stop-color="#6b518e"
+                                        stop-opacity=".04"
+                                    />
+                                </linearGradient>
+
+                                <linearGradient
+                                    id="frontOrbit"
+                                    x1="0%"
+                                    y1="0%"
+                                    x2="100%"
+                                    y2="0%"
+                                >
+                                    <stop
+                                        offset="0%"
+                                        stop-color="#be9ade"
+                                        stop-opacity=".15"
+                                    />
+                                    <stop
+                                        offset="50%"
+                                        stop-color="#e6d3ff"
+                                        stop-opacity=".75"
+                                    />
+                                    <stop
+                                        offset="100%"
+                                        stop-color="#967bbd"
+                                        stop-opacity=".2"
+                                    />
+                                </linearGradient>
+
+                                <clipPath id="planetClip">
+                                    <circle cx="335" cy="210" r="132"/>
+                                </clipPath>
+
+                                <filter
+                                    id="planetGlow"
+                                    x="-50%"
+                                    y="-50%"
+                                    width="200%"
+                                    height="200%"
+                                >
+                                    <feGaussianBlur stdDeviation="11"/>
+                                </filter>
+
+                                <filter
+                                    id="planetTexture"
+                                    x="0"
+                                    y="0"
+                                    width="100%"
+                                    height="100%"
+                                >
+                                    <feTurbulence
+                                        type="fractalNoise"
+                                        baseFrequency=".035 .12"
+                                        numOctaves="3"
+                                        seed="12"
+                                        stitchTiles="stitch"
+                                    />
+                                    <feColorMatrix type="saturate" values="0"/>
+                                </filter>
+
+                            </defs>
+
+                            <!-- Atmospheric light -->
+
+                            <circle
+                                cx="335"
+                                cy="210"
+                                r="215"
+                                fill="url(#spaceAtmosphere)"
+                            />
+
+                            <!-- Distant stars -->
+
+                            <g fill="#e8ddff">
+
+                                <circle cx="65" cy="73" r="1" opacity=".6"/>
+                                <circle cx="125" cy="130" r=".8" opacity=".5"/>
+                                <circle cx="185" cy="45" r="1.5" opacity=".8"/>
+                                <circle cx="254" cy="20" r=".8" opacity=".5"/>
+                                <circle cx="430" cy="47" r="1.2" opacity=".7"/>
+                                <circle cx="504" cy="90" r="1.1" opacity=".8"/>
+                                <circle cx="487" cy="151" r=".7" opacity=".5"/>
+                                <circle cx="530" cy="210" r="1.2" opacity=".6"/>
+                                <circle cx="460" cy="340" r="1.6" opacity=".8"/>
+                                <circle cx="510" cy="390" r=".8" opacity=".6"/>
+                                <circle cx="350" cy="386" r="1" opacity=".5"/>
+                                <circle cx="164" cy="345" r="1.4" opacity=".7"/>
+                                <circle cx="88" cy="285" r="1" opacity=".4"/>
+                                <circle cx="125" cy="392" r=".8" opacity=".5"/>
+                                <circle cx="50" cy="195" r=".8" opacity=".5"/>
+                                <circle cx="292" cy="55" r="1" opacity=".8"/>
+                                <circle cx="535" cy="35" r="1" opacity=".5"/>
+                                <circle cx="220" cy="385" r=".9" opacity=".5"/>
+
+                            </g>
+
+                            <!-- Navigation stars -->
+
+                            <g
+                                stroke="#d6bfff"
+                                stroke-width=".8"
+                                opacity=".65"
+                            >
+                                <path d="M455 70v12M449 76h12"/>
+                                <path d="M174 96v8M170 100h8"/>
+                                <path d="M490 303v10M485 308h10"/>
+                            </g>
+
+                            <g class="planet-float">
+
+                                <!-- Rear orbital rings -->
+
+                                <g
+                                    transform="rotate(-24 335 210)"
+                                    fill="none"
+                                    stroke="url(#orbitColor)"
+                                >
+
+                                    <ellipse
+                                        cx="335"
+                                        cy="210"
+                                        rx="228"
+                                        ry="56"
+                                        stroke-width=".8"
+                                    />
+
+                                    <ellipse
+                                        cx="335"
+                                        cy="210"
+                                        rx="215"
+                                        ry="46"
+                                        stroke-width="10"
+                                        opacity=".18"
+                                    />
+
+                                    <ellipse
+                                        cx="335"
+                                        cy="210"
+                                        rx="207"
+                                        ry="43"
+                                        stroke-width="2"
+                                    />
+
+                                    <ellipse
+                                        cx="335"
+                                        cy="210"
+                                        rx="191"
+                                        ry="36"
+                                        stroke-width=".8"
+                                    />
+
+                                </g>
+
+                                <!-- Planet atmosphere -->
+
+                                <circle
+                                    cx="335"
+                                    cy="210"
+                                    r="134"
+                                    fill="none"
+                                    stroke="#ba94f0"
+                                    stroke-width="8"
+                                    opacity=".27"
+                                    filter="url(#planetGlow)"
+                                />
+
+                                <!-- Planet body -->
+
+                                <circle
+                                    cx="335"
+                                    cy="210"
+                                    r="132"
+                                    fill="url(#planetSurface)"
+                                />
+
+                                <!-- Layered atmospheric cloud bands -->
+
+                                <g clip-path="url(#planetClip)">
+
+                                    <g
+                                        transform="rotate(-25 335 210)"
+                                        fill="none"
+                                        stroke-linecap="round"
+                                    >
+
+                                        <path
+                                            d="M180 111 Q290 70 490 125"
+                                            stroke="#e4cafa"
+                                            stroke-width="22"
+                                            opacity=".18"
+                                        />
+
+                                        <path
+                                            d="M170 149 Q340 100 500 156"
+                                            stroke="#d1b6ee"
+                                            stroke-width="9"
+                                            opacity=".38"
+                                        />
+
+                                        <path
+                                            d="M170 169 Q300 140 495 182"
+                                            stroke="#48335f"
+                                            stroke-width="23"
+                                            opacity=".27"
+                                        />
+
+                                        <path
+                                            d="M170 192 Q305 155 510 208"
+                                            stroke="#c4a3e3"
+                                            stroke-width="16"
+                                            opacity=".25"
+                                        />
+
+                                        <path
+                                            d="M170 223 Q330 183 510 232"
+                                            stroke="#ead0fa"
+                                            stroke-width="6"
+                                            opacity=".24"
+                                        />
+
+                                        <path
+                                            d="M170 250 Q340 208 510 266"
+                                            stroke="#291c45"
+                                            stroke-width="28"
+                                            opacity=".3"
+                                        />
+
+                                        <path
+                                            d="M170 280 Q330 240 510 297"
+                                            stroke="#bca1df"
+                                            stroke-width="13"
+                                            opacity=".24"
+                                        />
+
+                                        <path
+                                            d="M170 320 Q330 275 490 325"
+                                            stroke="#20182f"
+                                            stroke-width="35"
+                                            opacity=".32"
+                                        />
+
+                                        <ellipse
+                                            cx="295"
+                                            cy="198"
+                                            rx="47"
+                                            ry="11"
+                                            stroke="#ead3f8"
+                                            stroke-width="5"
+                                            opacity=".16"
+                                        />
+
+                                    </g>
+
+                                    <rect
+                                        x="200"
+                                        y="75"
+                                        width="270"
+                                        height="270"
+                                        filter="url(#planetTexture)"
+                                        opacity=".09"
+                                        style="mix-blend-mode: soft-light;"
+                                    />
+
+                                    <circle
+                                        cx="335"
+                                        cy="210"
+                                        r="132"
+                                        fill="url(#planetShadow)"
+                                    />
+
+                                </g>
+
+                                <circle
+                                    cx="335"
+                                    cy="210"
+                                    r="132"
+                                    fill="none"
+                                    stroke="#d5baff"
+                                    stroke-opacity=".25"
+                                    stroke-width="1"
+                                />
+
+                                <!-- Front orbital rings -->
+
+                                <g
+                                    transform="rotate(-24 335 210)"
+                                    fill="none"
+                                    stroke="url(#frontOrbit)"
+                                >
+
+                                    <path
+                                        d="M107 210 A228 56 0 0 0 563 210"
+                                        stroke-width=".9"
+                                    />
+
+                                    <path
+                                        d="M120 210 A215 46 0 0 0 550 210"
+                                        stroke-width="11"
+                                        opacity=".24"
+                                    />
+
+                                    <path
+                                        d="M128 210 A207 43 0 0 0 542 210"
+                                        stroke-width="2.5"
+                                    />
+
+                                    <path
+                                        d="M144 210 A191 36 0 0 0 526 210"
+                                        stroke-width="1"
+                                    />
+
+                                </g>
+
+                            </g>
+
+                            <!-- Technical overlay -->
+
+                            <g
+                                fill="none"
+                                stroke="#b8a2dd"
+                                stroke-width=".7"
+                                opacity=".18"
+                            >
+                                <circle
+                                    cx="335"
+                                    cy="210"
+                                    r="174"
+                                    stroke-dasharray="3 10"
+                                />
+
+                                <path d="M335 26v12M335 382v12"/>
+                                <path d="M151 210h12M507 210h12"/>
+                            </g>
+
+                        </svg>
+
+                    </div>
+
+                    <div class="hero-top">
+
+                        <div class="mission-tag">
+                            <span class="status-dot"></span>
+                            <span id="missionPhase">PRE-DEPARTURE</span>
+                        </div>
+
+                        <span class="hero-coordinate">
+                            DESTINATION / MG–01
+                        </span>
+
+                    </div>
+
+                    <div class="hero-content">
+
+                        <p class="destination-label">
+                            Your next home
+                        </p>
+
+                        <h2 id="destinationTitle">Magrathea.</h2>
+
+                        <p class="hero-description">
+                            From the familiar streets of Light City
+                            to an extraordinary new chapter among
+                            the stars.
+                        </p>
+
+                    </div>
+
+                    <div class="hero-bottom">
+
+                        <div class="countdown-label">
+
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-clock"/>
+                            </svg>
+
+                            <span id="countdownTitle">
+                                DEPARTURE IN
+                            </span>
+
+                        </div>
+
+                        <div
+                            class="countdown"
+                            role="timer"
+                            aria-live="off"
+                            aria-label="Time remaining until departure"
+                        >
+
+                            <div class="time-unit">
+                                <span class="time-value" id="days">--</span>
+                                <span class="time-caption">DAYS</span>
+                            </div>
+
+                            <span class="time-separator" aria-hidden="true">:</span>
+
+                            <div class="time-unit">
+                                <span class="time-value" id="hours">--</span>
+                                <span class="time-caption">HOURS</span>
+                            </div>
+
+                            <span class="time-separator" aria-hidden="true">:</span>
+
+                            <div class="time-unit">
+                                <span class="time-value" id="minutes">--</span>
+                                <span class="time-caption">MINUTES</span>
+                            </div>
+
+                            <span class="time-separator" aria-hidden="true">:</span>
+
+                            <div class="time-unit">
+                                <span class="time-value" id="seconds">--</span>
+                                <span class="time-caption">SECONDS</span>
+                            </div>
+
+                        </div>
+
+                        <div class="departure-caption">
+
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-calendar"/>
+                            </svg>
+
+                            <time datetime="2027-01-13T08:00:00+03:00">
+                                13 January 2027 · 08:00 AM · Amman
+                            </time>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- =============================
+                     MISSION READINESS
+                ============================== -->
+
+                <section
+                    class="panel readiness-panel"
+                    aria-labelledby="readinessTitle"
+                >
+
+                    <div>
+
+                        <div class="panel-label">
+
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-activity"/>
+                            </svg>
+
+                            Mission telemetry
+
+                        </div>
+
+                        <h2 id="readinessTitle">
+                            Mission readiness
+                        </h2>
+
+                    </div>
+
+                    <div
+                        class="readiness-visual"
+                        id="readinessIndicator"
+                        role="img"
+                        aria-label="Mission readiness: 0 percent"
+                    >
+
+                        <svg
+                            class="readiness-ring"
+                            viewBox="0 0 200 200"
+                            aria-hidden="true"
+                        >
+
+                            <defs>
+
+                                <linearGradient
+                                    id="readinessGradient"
+                                    x1="0%"
+                                    y1="0%"
+                                    x2="100%"
+                                    y2="100%"
+                                >
+                                    <stop offset="0%" stop-color="#8b6bdd"/>
+                                    <stop offset="100%" stop-color="#dfd2ff"/>
+                                </linearGradient>
+
+                            </defs>
+
+                            <circle
+                                cx="100"
+                                cy="100"
+                                r="95"
+                                fill="none"
+                                stroke="#bca6ef"
+                                stroke-opacity=".12"
+                                stroke-width="1"
+                                stroke-dasharray="1 7"
+                            />
+
+                            <circle
+                                cx="100"
+                                cy="100"
+                                r="71"
+                                fill="#a78bfa"
+                                fill-opacity=".025"
+                                stroke="#a78bfa"
+                                stroke-opacity=".07"
+                            />
+
+                            <circle
+                                class="ring-track"
+                                cx="100"
+                                cy="100"
+                                r="82"
+                            />
+
+                            <circle
+                                class="ring-progress"
+                                id="readinessRing"
+                                cx="100"
+                                cy="100"
+                                r="82"
+                                stroke-dasharray="515.22"
+                                stroke-dashoffset="515.22"
+                            />
+
+                        </svg>
+
+                        <div class="readiness-center">
+                            <span
+                                class="readiness-number"
+                                id="readinessPercentage"
+                            >0%</span>
+
+                            <small>PREPARED</small>
+                        </div>
+
+                    </div>
+
+                    <div
+                        class="readiness-message"
+                        id="readinessMessage"
+                    >
+                        Awaiting mission objectives
+                    </div>
+
+                    <div class="readiness-footer">
+
+                        <div class="progress-details">
+                            <span>Overall progress</span>
+                            <strong id="progressText">0 / 0 tasks</strong>
+                        </div>
+
+                        <div
+                            class="progress-track"
+                            id="progressTrack"
+                            role="progressbar"
+                            aria-label="Overall task completion"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow="0"
+                        >
+                            <div
+                                class="progress-fill"
+                                id="progressFill"
+                            ></div>
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- =============================
+                     TASK MANAGEMENT
+                ============================== -->
+
+                <section
+                    class="panel tasks-panel"
+                    aria-labelledby="tasksTitle"
+                >
+
+                    <div class="task-heading">
+
+                        <div>
+
+                            <div class="panel-label">
+
+                                <svg class="icon" aria-hidden="true">
+                                    <use href="#icon-list"/>
+                                </svg>
+
+                                Flight preparation
+
+                            </div>
+
+                            <h2 id="tasksTitle">
+                                Mission objectives
+                            </h2>
+
+                            <p class="section-description">
+                                Organize everything before your journey begins.
+                            </p>
+
+                        </div>
+
+                        <span
+                            class="task-count-badge"
+                            id="taskCountBadge"
+                        >
+                            0 objectives
+                        </span>
+
+                    </div>
+
+                    <form class="task-form" id="taskForm">
+
+                        <label class="sr-only" for="taskInput">
+                            New mission objective
+                        </label>
+
+                        <div class="input-wrapper">
+
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-plus"/>
+                            </svg>
+
+                            <input
+                                class="task-input"
+                                id="taskInput"
+                                type="text"
+                                placeholder="What needs to be done?"
+                                maxlength="180"
+                                autocomplete="off"
+                                required
+                            >
+
+                        </div>
+
+                        <button
+                            class="add-button"
+                            id="addButton"
+                            type="submit"
+                            disabled
+                        >
+
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-plus"/>
+                            </svg>
+
+                            Add objective
+
+                        </button>
+
+                    </form>
+
+                    <div class="task-toolbar">
+
+                        <div
+                            class="filters"
+                            role="group"
+                            aria-label="Filter mission objectives"
+                        >
+
+                            <button
+                                class="filter-button active"
+                                type="button"
+                                data-filter="all"
+                                aria-pressed="true"
+                            >
+                                All
+                            </button>
+
+                            <button
+                                class="filter-button"
+                                type="button"
+                                data-filter="pending"
+                                aria-pressed="false"
+                            >
+                                Pending
+                            </button>
+
+                            <button
+                                class="filter-button"
+                                type="button"
+                                data-filter="completed"
+                                aria-pressed="false"
+                            >
+                                Completed
+                            </button>
+
+                        </div>
+
+                        <span
+                            class="filter-summary"
+                            id="filterSummary"
+                        >
+                            0 objectives
+                        </span>
+
+                    </div>
+
+                    <ul
+                        class="task-list"
+                        id="taskList"
+                        aria-label="Mission objectives"
+                    ></ul>
+
+                    <div class="empty-state" id="emptyState">
+
+                        <div class="empty-illustration">
+
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-clipboard"/>
+                            </svg>
+
+                        </div>
+
+                        <h3 id="emptyTitle">
+                            Every journey starts somewhere.
+                        </h3>
+
+                        <p id="emptyDescription">
+                            Add your first objective and take the next
+                            step toward your new home.
+                        </p>
+
+                        <button
+                            class="empty-action"
+                            id="emptyAction"
+                            type="button"
+                        >
+                            Create an objective
+                        </button>
+
+                    </div>
+
+                </section>
+
+                <!-- =============================
+                     SECONDARY BENTO CARDS
+                ============================== -->
+
+                <aside class="side-stack" aria-label="Mission information">
+
+                    <!-- Statistics -->
+
+                    <section
+                        class="panel statistics-panel"
+                        aria-labelledby="statisticsTitle"
+                    >
+
+                        <div class="panel-label">
+
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-chart"/>
+                            </svg>
+
+                            Mission analytics
+
+                        </div>
+
+                        <h2 id="statisticsTitle">
+                            At a glance
+                        </h2>
+
+                        <div class="statistics-grid">
+
+                            <div class="stat-card">
+
+                                <div class="stat-icon">
+                                    <svg class="icon" aria-hidden="true">
+                                        <use href="#icon-layers"/>
+                                    </svg>
+                                </div>
+
+                                <strong class="stat-value" id="totalTasks">
+                                    0
+                                </strong>
+
+                                <span class="stat-label">
+                                    Total
+                                </span>
+
+                            </div>
+
+                            <div class="stat-card done">
+
+                                <div class="stat-icon">
+                                    <svg class="icon" aria-hidden="true">
+                                        <use href="#icon-check-circle"/>
+                                    </svg>
+                                </div>
+
+                                <strong class="stat-value" id="completedTasks">
+                                    0
+                                </strong>
+
+                                <span class="stat-label">
+                                    Completed
+                                </span>
+
+                            </div>
+
+                            <div class="stat-card pending">
+
+                                <div class="stat-icon">
+                                    <svg class="icon" aria-hidden="true">
+                                        <use href="#icon-clock"/>
+                                    </svg>
+                                </div>
+
+                                <strong class="stat-value" id="pendingTasks">
+                                    0
+                                </strong>
+
+                                <span class="stat-label">
+                                    Remaining
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- Journey information -->
+
+                    <section
+                        class="panel journey-panel"
+                        aria-labelledby="journeyTitle"
+                    >
+
+                        <div class="panel-label">
+
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-route"/>
+                            </svg>
+
+                            Navigation
+
+                        </div>
+
+                        <h2 id="journeyTitle">
+                            Your trajectory
+                        </h2>
+
+                        <div class="journey-route">
+
+                            <div
+                                class="route-line"
+                                aria-hidden="true"
+                            ></div>
+
+                            <div class="route-point">
+
+                                <div class="route-icon">
+                                    <svg class="icon" aria-hidden="true">
+                                        <use href="#icon-city"/>
+                                    </svg>
+                                </div>
+
+                                <small>ORIGIN</small>
+                                <strong>Light City</strong>
+
+                            </div>
+
+                            <div class="route-point arrival">
+
+                                <div class="route-icon">
+                                    <svg class="icon" aria-hidden="true">
+                                        <use href="#icon-planet"/>
+                                    </svg>
+                                </div>
+
+                                <small>DESTINATION</small>
+                                <strong>Magrathea</strong>
+
+                            </div>
+
+                        </div>
+
+                        <div class="journey-information">
+
+                            <div class="information-row">
+                                <span>Mission type</span>
+                                <strong>Family relocation</strong>
+                            </div>
+
+                            <div class="information-row">
+                                <span>Preparation window</span>
+                                <strong>35 days</strong>
+                            </div>
+
+                            <div class="information-row">
+                                <span>Departure timezone</span>
+                                <strong>Amman · UTC+03:00</strong>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                </aside>
+
+            </div>
+
+            <!-- Storage error fallback -->
+
+            <div
+                class="storage-warning"
+                id="storageWarning"
+                role="alert"
+                hidden
+            >
+                Local storage is unavailable. You can continue managing
+                your objectives, but changes may not be saved after closing
+                this page.
+            </div>
+
+        </main>
+
+        <!-- =====================================
+             FOOTER
+        ====================================== -->
+
+        <footer class="footer">
+
+            <span>
+                MAGRATHEA / Mission Control &copy; 2026
+            </span>
+
+            <div class="footer-storage">
+
+                <svg class="icon" aria-hidden="true">
+                    <use href="#icon-shield"/>
+                </svg>
+
+                <span id="storageStatus">
+                    Checking local storage...
+                </span>
+
+            </div>
+
+            <span>
+                Designed for the journey ahead.
+            </span>
+
+        </footer>
+
+    </div>
+
+    <!-- Accessible feedback notification -->
+
+    <div
+        class="toast"
+        id="toast"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+    >
+
+        <svg class="icon" aria-hidden="true">
+            <use id="toastIcon" href="#icon-check-circle"/>
+        </svg>
+
+        <span id="toastMessage"></span>
+
+    </div>
+
+    <div
+        class="sr-only"
+        id="departureAnnouncement"
+        role="status"
+        aria-live="polite"
+    ></div>
+
+    <script>
+        "use strict";
+
+        /* =========================================
+           01. APPLICATION CONFIGURATION
+        ========================================= */
+
+        const STORAGE_KEY = "magrathea-mission-control-v1";
+
+        /*
+            December 9, 2026 + 35 days
+            = January 13, 2027
+
+            Amman: 08:00 AM (UTC+03:00)
+            UTC:   05:00 AM
+
+            Explicit timezone prevents the departure time
+            from changing when opened in another country.
+        */
+
+        const DEPARTURE_DATE = new Date(
+            "2027-01-13T08:00:00+03:00"
+        );
+
+        const AMMAN_TIMEZONE = "Asia/Amman";
+
+        const RING_RADIUS = 82;
+        const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+        let storageAvailable = true;
+        let currentFilter = "all";
+        let toastTimeout = null;
+        let departureReached = false;
+        let countdownInterval = null;
+
+        /* =========================================
+           02. DOM REFERENCES
+        ========================================= */
+
+        const elements = {
+            currentDate: document.getElementById("currentDate"),
+
+            days: document.getElementById("days"),
+            hours: document.getElementById("hours"),
+            minutes: document.getElementById("minutes"),
+            seconds: document.getElementById("seconds"),
+
+            missionPhase: document.getElementById("missionPhase"),
+            countdownTitle: document.getElementById("countdownTitle"),
+
+            departureAnnouncement: document.getElementById(
+                "departureAnnouncement"
+            ),
+
+            taskForm: document.getElementById("taskForm"),
+            taskInput: document.getElementById("taskInput"),
+            addButton: document.getElementById("addButton"),
+            taskList: document.getElementById("taskList"),
+
+            taskCountBadge: document.getElementById("taskCountBadge"),
+            filterSummary: document.getElementById("filterSummary"),
+
+            emptyState: document.getElementById("emptyState"),
+            emptyTitle: document.getElementById("emptyTitle"),
+            emptyDescription: document.getElementById("emptyDescription"),
+            emptyAction: document.getElementById("emptyAction"),
+
+            totalTasks: document.getElementById("totalTasks"),
+            completedTasks: document.getElementById("completedTasks"),
+            pendingTasks: document.getElementById("pendingTasks"),
+
+            readinessRing: document.getElementById("readinessRing"),
+            readinessIndicator: document.getElementById("readinessIndicator"),
+
+            readinessPercentage: document.getElementById(
+                "readinessPercentage"
+            ),
+
+            readinessMessage: document.getElementById("readinessMessage"),
+
+            progressTrack: document.getElementById("progressTrack"),
+            progressFill: document.getElementById("progressFill"),
+            progressText: document.getElementById("progressText"),
+
+            storageStatus: document.getElementById("storageStatus"),
+            storageWarning: document.getElementById("storageWarning"),
+
+            toast: document.getElementById("toast"),
+            toastMessage: document.getElementById("toastMessage"),
+            toastIcon: document.getElementById("toastIcon"),
+
+            filterButtons: document.querySelectorAll(".filter-button")
+        };
+
+        /* =========================================
+           03. LOCAL STORAGE
+        ========================================= */
+
+        function updateStorageStatus() {
+            elements.storageWarning.hidden = storageAvailable;
+
+            elements.storageStatus.textContent = storageAvailable
+                ? "Local storage enabled · Offline ready"
+                : "Session only · Storage unavailable";
+        }
+
+        function loadTasks() {
+            try {
+                const savedData = localStorage.getItem(STORAGE_KEY);
+
+                if (savedData === null) {
+                    return [];
+                }
+
+                const parsedData = JSON.parse(savedData);
+
+                if (!Array.isArray(parsedData)) {
+                    throw new Error("Invalid saved task data");
+                }
+
+                const usedIds = new Set();
+
+                return parsedData.filter(task => {
+                    const valid =
+                        task !== null &&
+                        typeof task === "object" &&
+                        typeof task.id === "string" &&
+                        /^[a-zA-Z0-9-]{1,100}$/.test(task.id) &&
+                        typeof task.title === "string" &&
+                        task.title.trim().length > 0 &&
+                        task.title.length <= 180 &&
+                        typeof task.completed === "boolean" &&
+                        !usedIds.has(task.id);
+
+                    if (valid) {
+                        usedIds.add(task.id);
+                    }
+
+                    return valid;
+                });
+
+            } catch (error) {
+                storageAvailable = false;
+
+                console.warn(
+                    "Unable to restore mission objectives:",
+                    error
+                );
+
+                return [];
+            }
+        }
+
+        let tasks = loadTasks();
+
+        function saveTasks() {
+            try {
+                localStorage.setItem(
+                    STORAGE_KEY,
+                    JSON.stringify(tasks)
+                );
+
+                storageAvailable = true;
+
+            } catch (error) {
+                storageAvailable = false;
+
+                console.warn(
+                    "Unable to save mission objectives:",
+                    error
+                );
+            }
+
+            updateStorageStatus();
+
+            return storageAvailable;
+        }
+
+        function checkStorageAvailability() {
+            try {
+                const testKey = STORAGE_KEY + "-test";
+
+                localStorage.setItem(testKey, "available");
+                localStorage.removeItem(testKey);
+
+            } catch (error) {
+                storageAvailable = false;
+            }
+
+            updateStorageStatus();
+        }
+
+        /* =========================================
+           04. LIVE COUNTDOWN
+        ========================================= */
+
+        function formatNumber(number) {
+            return String(number).padStart(2, "0");
+        }
+
+        function updateCurrentDate() {
+            const formatter = new Intl.DateTimeFormat("en-GB", {
+                timeZone: AMMAN_TIMEZONE,
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            });
+
+            elements.currentDate.textContent = formatter.format(
+                new Date()
+            );
+        }
+
+        function updateCountdown() {
+            const now = Date.now();
+
+            const difference = DEPARTURE_DATE.getTime() - now;
+
+            updateCurrentDate();
+
+            // Clamp expired countdowns to zero.
+
+            const totalSeconds = Math.max(
+                0,
+                Math.ceil(difference / 1000)
+            );
+
+            const days = Math.floor(totalSeconds / 86400);
+
+            const hours = Math.floor(
+                (totalSeconds % 86400) / 3600
+            );
+
+            const minutes = Math.floor(
+                (totalSeconds % 3600) / 60
+            );
+
+            const seconds = totalSeconds % 60;
+
+            elements.days.textContent = formatNumber(days);
+            elements.hours.textContent = formatNumber(hours);
+            elements.minutes.textContent = formatNumber(minutes);
+            elements.seconds.textContent = formatNumber(seconds);
+
+            if (difference <= 0 && !departureReached) {
+                departureReached = true;
+
+                elements.missionPhase.textContent =
+                    "DEPARTURE WINDOW OPEN";
+
+                elements.countdownTitle.textContent =
+                    "DEPARTURE TIME REACHED";
+
+                elements.departureAnnouncement.textContent =
+                    "The scheduled departure time has arrived.";
+            }
+        }
+
+        /* =========================================
+           05. SVG ICON HELPER
+        ========================================= */
+
+        function createIcon(name) {
+            const namespace = "http://www.w3.org/2000/svg";
+
+            const svg = document.createElementNS(namespace, "svg");
+
+            svg.setAttribute("class", "icon");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            svg.setAttribute("aria-hidden", "true");
+
+            const use = document.createElementNS(namespace, "use");
+
+            use.setAttribute("href", "#icon-" + name);
+
+            svg.appendChild(use);
+
+            return svg;
+        }
+
+        /* =========================================
+           06. USER FEEDBACK
+        ========================================= */
+
+        function showToast(message, icon = "check-circle") {
+            clearTimeout(toastTimeout);
+
+            elements.toastMessage.textContent = message;
+
+            elements.toastIcon.setAttribute(
+                "href",
+                "#icon-" + icon
+            );
+
+            elements.toast.classList.add("visible");
+
+            toastTimeout = setTimeout(() => {
+                elements.toast.classList.remove("visible");
+            }, 3000);
+        }
+
+        function notifyChange(message, icon) {
+            const saved = saveTasks();
+
+            if (saved) {
+                showToast(message, icon);
+            } else {
+                showToast(
+                    message + " Changes are not saved.",
+                    icon
+                );
+            }
+        }
+
+        /* =========================================
+           07. TASK MANAGEMENT
+        ========================================= */
+
+        function generateId() {
+            let id;
+
+            do {
+                if (
+                    window.crypto &&
+                    typeof window.crypto.randomUUID === "function"
+                ) {
+                    id = window.crypto.randomUUID();
+                } else {
+                    id =
+                        Date.now().toString(36) +
+                        "-" +
+                        Math.random().toString(36).slice(2, 12);
+                }
+
+            } while (tasks.some(task => task.id === id));
+
+            return id;
+        }
+
+        function addTask(title) {
+            const cleanTitle = title.trim().slice(0, 180);
+
+            // Prevent blank or whitespace-only objectives.
+
+            if (!cleanTitle) {
+                return;
+            }
+
+            const newTask = {
+                id: generateId(),
+                title: cleanTitle,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+
+            tasks.unshift(newTask);
+
+            elements.taskInput.value = "";
+            elements.addButton.disabled = true;
+
+            // A newly added task is pending, so ensure
+            // it is visible even when Completed is selected.
+
+            if (currentFilter === "completed") {
+                currentFilter = "all";
+            }
+
+            renderDashboard(newTask.id);
+
+            notifyChange("New objective added.", "plus");
+
+            elements.taskInput.focus();
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(item => item.id === id);
+
+            if (!task) {
+                return;
+            }
+
+            task.completed = !task.completed;
+
+            renderDashboard();
+
+            notifyChange(
+                task.completed
+                    ? "Objective completed. One step closer!"
+                    : "Objective marked as pending."
+            );
+
+            const checkbox = document.getElementById(
+                "task-checkbox-" + id
+            );
+
+            // Restore keyboard focus after the list is updated.
+
+            if (checkbox) {
+                checkbox.focus({ preventScroll: true });
+            } else {
+                focusActiveFilter();
+            }
+        }
+
+        function deleteTask(id) {
+            const taskExists = tasks.some(task => task.id === id);
+
+            if (!taskExists) {
+                return;
+            }
+
+            const visibleTasks = getFilteredTasks();
+
+            const previousIndex = visibleTasks.findIndex(
+                task => task.id === id
+            );
+
+            tasks = tasks.filter(task => task.id !== id);
+
+            renderDashboard();
+
+            notifyChange("Objective removed.", "trash");
+
+            // Focus the next available task after deletion.
+
+            const remainingVisibleTasks = getFilteredTasks();
+
+            const nextTask = remainingVisibleTasks[
+                Math.min(
+                    Math.max(previousIndex, 0),
+                    remainingVisibleTasks.length - 1
+                )
+            ];
+
+            if (nextTask) {
+                const nextDeleteButton = document.getElementById(
+                    "delete-task-" + nextTask.id
+                );
+
+                if (nextDeleteButton) {
+                    nextDeleteButton.focus({
+                        preventScroll: true
+                    });
+                }
+
+            } else {
+                elements.taskInput.focus();
+            }
+        }
+
+        /* =========================================
+           08. FILTERING
+        ========================================= */
+
+        function getFilteredTasks() {
+            switch (currentFilter) {
+
+                case "pending":
+                    return tasks.filter(task => !task.completed);
+
+                case "completed":
+                    return tasks.filter(task => task.completed);
+
+                default:
+                    return tasks;
+            }
+        }
+
+        function updateFilterButtons() {
+            elements.filterButtons.forEach(button => {
+                const isActive =
+                    button.dataset.filter === currentFilter;
+
+                button.classList.toggle("active", isActive);
+
+                button.setAttribute(
+                    "aria-pressed",
+                    String(isActive)
+                );
+            });
+        }
+
+        function focusActiveFilter() {
+            const activeButton = Array.from(
+                elements.filterButtons
+            ).find(button => {
+                return button.dataset.filter === currentFilter;
+            });
+
+            if (activeButton) {
+                activeButton.focus({
+                    preventScroll: true
+                });
+            }
+        }
+
+        function setFilter(filter) {
+            const allowedFilters = [
+                "all",
+                "pending",
+                "completed"
+            ];
+
+            if (!allowedFilters.includes(filter)) {
+                return;
+            }
+
+            currentFilter = filter;
+
+            updateFilterButtons();
+            renderTasks();
+        }
+
+        /* =========================================
+           09. CREATE TASK ELEMENTS
+        ========================================= */
+
+        function createTaskElement(task, newTaskId) {
+            const row = document.createElement("li");
+
+            row.className = "task-row";
+
+            if (task.completed) {
+                row.classList.add("completed");
+            }
+
+            if (task.id === newTaskId) {
+                row.classList.add("new-task");
+            }
+
+            // Accessible native checkbox.
+
+            const checkboxWrapper = document.createElement("label");
+
+            checkboxWrapper.className = "task-check";
+
+            const checkbox = document.createElement("input");
+
+            checkbox.type = "checkbox";
+            checkbox.className = "task-checkbox";
+            checkbox.id = "task-checkbox-" + task.id;
+            checkbox.checked = task.completed;
+
+            checkbox.setAttribute(
+                "aria-label",
+                "Mark " + task.title + " as " +
+                    (task.completed ? "pending" : "completed")
+            );
+
+            checkbox.addEventListener("change", () => {
+                toggleTask(task.id);
+            });
+
+            checkboxWrapper.appendChild(checkbox);
+
+            checkboxWrapper.appendChild(
+                createIcon("check")
+            );
+
+            // Task text.
+
+            const content = document.createElement("div");
+            content.className = "task-content";
+
+            const title = document.createElement("label");
+
+            title.className = "task-name";
+            title.htmlFor = checkbox.id;
+
+            /*
+                textContent prevents user input from being
+                interpreted as HTML or executable code.
+            */
+
+            title.textContent = task.title;
+
+            const meta = document.createElement("span");
+
+            meta.className = "task-meta";
+
+            meta.textContent = task.completed
+                ? "Completed"
+                : "Pending objective";
+
+            content.appendChild(title);
+            content.appendChild(meta);
+
+            // Delete control.
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.className = "delete-button";
+            deleteButton.id = "delete-task-" + task.id;
+
+            deleteButton.setAttribute(
+                "aria-label",
+                "Delete objective: " + task.title
+            );
+
+            deleteButton.title = "Delete objective";
+
+            deleteButton.appendChild(
+                createIcon("trash")
+            );
+
+            deleteButton.addEventListener("click", () => {
+                deleteTask(task.id);
+            });
+
+            row.appendChild(checkboxWrapper);
+            row.appendChild(content);
+            row.appendChild(deleteButton);
+
+            return row;
+        }
+
+        /* =========================================
+           10. EMPTY STATE
+        ========================================= */
+
+        function updateEmptyState(visibleTasks) {
+            const isEmpty = visibleTasks.length === 0;
+
+            elements.emptyState.style.display = isEmpty
+                ? "flex"
+                : "none";
+
+            if (!isEmpty) {
+                return;
+            }
+
+            if (tasks.length === 0) {
+                elements.emptyTitle.textContent =
+                    "Every journey starts somewhere.";
+
+                elements.emptyDescription.textContent =
+                    "Add your first objective and take the next " +
+                    "step toward your new home.";
+
+                elements.emptyAction.textContent =
+                    "Create an objective";
+
+            } else if (currentFilter === "pending") {
+                elements.emptyTitle.textContent =
+                    "All objectives completed.";
+
+                elements.emptyDescription.textContent =
+                    "You have no pending objectives. " +
+                    "Your preparations are looking good.";
+
+                elements.emptyAction.textContent =
+                    "View all objectives";
+
+            } else if (currentFilter === "completed") {
+                elements.emptyTitle.textContent =
+                    "Progress begins with one step.";
+
+                elements.emptyDescription.textContent =
+                    "Complete an objective and it will appear here.";
+
+                elements.emptyAction.textContent =
+                    "View pending objectives";
+            }
+        }
+
+        /* =========================================
+           11. RENDER TASKS
+        ========================================= */
+
+        function renderTasks(newTaskId = null) {
+            const visibleTasks = getFilteredTasks();
+
+            // Build the list before inserting it into the DOM.
+
+            const fragment = document.createDocumentFragment();
+
+            visibleTasks.forEach(task => {
+                fragment.appendChild(
+                    createTaskElement(task, newTaskId)
+                );
+            });
+
+            elements.taskList.replaceChildren(fragment);
+
+            const visibleCount = visibleTasks.length;
+
+            elements.filterSummary.textContent =
+                visibleCount +
+                (visibleCount === 1 ? " objective" : " objectives");
+
+            updateEmptyState(visibleTasks);
+        }
+
+        /* =========================================
+           12. STATISTICS AND READINESS
+        ========================================= */
+
+        function updateStatistics() {
+            const total = tasks.length;
+
+            const completed = tasks.filter(
+                task => task.completed
+            ).length;
+
+            const pending = total - completed;
+
+            // Avoid division by zero when the list is empty.
+
+            const exactPercentage = total === 0
+                ? 0
+                : (completed / total) * 100;
+
+            // Only display 100% when every task is complete.
+
+            const percentage = completed === total && total > 0
+                ? 100
+                : Math.min(99, Math.floor(exactPercentage));
+
+            elements.totalTasks.textContent = total;
+            elements.completedTasks.textContent = completed;
+            elements.pendingTasks.textContent = pending;
+
+            elements.taskCountBadge.textContent =
+                total + (total === 1 ? " objective" : " objectives");
+
+            elements.readinessPercentage.textContent =
+                percentage + "%";
+
+            elements.readinessIndicator.setAttribute(
+                "aria-label",
+                "Mission readiness: " + percentage + " percent"
+            );
+
+            elements.progressText.textContent =
+                completed + " / " + total + " tasks";
+
+            elements.progressFill.style.width =
+                percentage + "%";
+
+            elements.progressTrack.setAttribute(
+                "aria-valuenow",
+                percentage
+            );
+
+            // Calculate the visible part of the SVG circle.
+
+            const ringOffset =
+                RING_CIRCUMFERENCE *
+                (1 - percentage / 100);
+
+            elements.readinessRing.style.strokeDasharray =
+                RING_CIRCUMFERENCE;
+
+            elements.readinessRing.style.strokeDashoffset =
+                ringOffset;
+
+            elements.readinessRing.style.opacity =
+                percentage === 0 ? "0" : "1";
+
+            // Context-sensitive readiness messages.
+
+            let message;
+
+            if (total === 0) {
+                message = "Awaiting mission objectives";
+
+            } else if (percentage === 100) {
+                message = "All objectives complete";
+
+            } else if (percentage >= 75) {
+                message = "Approaching full readiness";
+
+            } else if (percentage >= 50) {
+                message = "Mission progressing well";
+
+            } else if (completed > 0) {
+                message = "Preparation underway";
+
+            } else {
+                message = "Your mission has begun";
+            }
+
+            elements.readinessMessage.textContent = message;
+
+            elements.readinessMessage.style.color =
+                total > 0 && completed === total
+                    ? "var(--green)"
+                    : "var(--primary)";
+        }
+
+        function renderDashboard(newTaskId = null) {
+            updateFilterButtons();
+            renderTasks(newTaskId);
+            updateStatistics();
+        }
+
+        /* =========================================
+           13. EVENT LISTENERS
+        ========================================= */
+
+        // Enable the button only when valid text exists.
+
+        elements.taskInput.addEventListener("input", () => {
+            elements.addButton.disabled =
+                elements.taskInput.value.trim().length === 0;
+        });
+
+        // Form submission supports both clicking and Enter.
+
+        elements.taskForm.addEventListener("submit", event => {
+            event.preventDefault();
+
+            const title = elements.taskInput.value.trim();
+
+            if (!title) {
+                elements.taskInput.focus();
+                return;
+            }
+
+            addTask(title);
+        });
+
+        // All, Pending, Completed filters.
+
+        elements.filterButtons.forEach(button => {
+            button.addEventListener("click", () => {
+                setFilter(button.dataset.filter);
+            });
+        });
+
+        // Contextual empty-state action.
+
+        elements.emptyAction.addEventListener("click", () => {
+
+            if (tasks.length === 0) {
+                setFilter("all");
+                elements.taskInput.focus();
+
+            } else if (currentFilter === "completed") {
+                setFilter("pending");
+                focusActiveFilter();
+
+            } else {
+                setFilter("all");
+                focusActiveFilter();
+            }
+        });
+
+        /*
+            Keep the countdown accurate when returning
+            from an inactive browser tab.
+        */
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) {
+                updateCountdown();
+            }
+        });
+
+        /* =========================================
+           14. INITIALIZE THE APPLICATION
+        ========================================= */
+
+        function initializeApplication() {
+            checkStorageAvailability();
+
+            renderDashboard();
+
+            updateCountdown();
+
+            countdownInterval = setInterval(
+                updateCountdown,
+                1000
+            );
+
+            elements.addButton.disabled =
+                elements.taskInput.value.trim().length === 0;
+        }
+
+        initializeApplication();
+
+    </script>
+
+</body>
+</html>

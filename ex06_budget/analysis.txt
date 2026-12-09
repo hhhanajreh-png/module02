@@ -1,0 +1,507 @@
+HOUSEHOLD FINANCIAL ANALYSIS
+Relocation from Light City to Magrathea
+Source: statements.csv
+Period: Last three months
+Currency: EUR
+
+
+1. SPENDING BY CATEGORY
+============================================================
+
+INCOME SUMMARY
+
+| Income Source            | 3 months ago | 2 months ago | Last month | Total     |
+|--------------------------|--------------|--------------|------------|-----------|
+| Kuiper Stellar Transport |     2,600.00 |     2,600.00 |   2,600.00 |  7,800.00 |
+| Lumio                    |     3,400.00 |     3,400.00 |   3,400.00 | 10,200.00 |
+| TOTAL INCOME             |     6,000.00 |     6,000.00 |   6,000.00 | 18,000.00 |
+
+
+EXPENSES BY CATEGORY
+
+| Category                 | 3 months ago | 2 months ago | Last month | Total     |
+|--------------------------|--------------|--------------|------------|-----------|
+| Housing & Utilities      |     2,205.40 |     2,212.10 |   2,198.60 |  6,616.10 |
+| Groceries                |       570.95 |       847.60 |     578.60 |  1,997.15 |
+| Transport & Fuel         |       164.40 |       208.80 |     164.40 |    537.60 |
+| Insurance                |       134.00 |       134.00 |     134.00 |    402.00 |
+| Telecommunications       |        85.00 |        85.00 |      85.00 |    255.00 |
+| Digital Subscriptions    |        35.97 |        35.97 |      68.96 |    140.90 |
+| Fitness                  |        45.00 |        45.00 |      45.00 |    135.00 |
+| Dining Out               |       186.00 |         0.00 |      72.00 |    258.00 |
+| Leisure & Books          |        46.00 |       102.90 |       0.00 |    148.90 |
+| Children & Education     |         0.00 |       240.00 |     197.60 |    437.60 |
+| Health & Pharmacy        |        23.80 |         0.00 |      15.40 |     39.20 |
+| Moving Supplies          |         0.00 |         0.00 |      54.90 |     54.90 |
+| TOTAL EXPENSES           |     3,496.52 |     3,911.37 |   3,614.46 | 11,022.35 |
+
+
+MONTHLY FINANCIAL BALANCE
+
+| Item                     | 3 months ago | 2 months ago | Last month | Total     |
+|--------------------------|--------------|--------------|------------|-----------|
+| Total Income             |     6,000.00 |     6,000.00 |   6,000.00 | 18,000.00 |
+| Total Expenses           |     3,496.52 |     3,911.37 |   3,614.46 | 11,022.35 |
+| NET SURPLUS              |     2,503.48 |     2,088.63 |   2,385.54 |  6,977.65 |
+
+
+KEY FINDINGS
+
+- Average monthly income: EUR 6,000.00.
+- Average monthly expenses: EUR 3,674.12.
+- Average monthly surplus: EUR 2,325.88.
+- Housing and utilities are the largest spending category,
+  followed by groceries.
+- The highest spending occurred 2 months ago, mainly due to
+  higher grocery costs, the holiday club and fuel expenses.
+
+
+DATA VERIFICATION
+
+All 77 transaction records were processed and verified
+using Python:
+
+- Income transactions: 6.
+- Expense transactions: 71.
+- Total credits: EUR 18,000.00.
+- Total debits: EUR 11,022.35.
+
+Each expense was assigned to exactly one category. Identical
+and suspicious transaction records were retained because
+they appear as actual debits in the statements.
+
+Reconciliation:
+18,000.00 - 11,022.35 = EUR 6,977.65.
+
+Reconciliation difference: EUR 0.00.
+
+
+INDEPENDENT SPREADSHEET VERIFICATION
+
+Tool used: Google Sheets
+Source: statements.csv
+
+Formula:
+=-SUMIF(D2:D78,"<0",D2:D78)
+
+Expected total expenses: EUR 11,022.35
+Calculated total expenses: EUR 11,022.35
+Difference: EUR 0.00
+ 
+Verification result: PASSED.
+
+2. ANOMALIES
+============================================================
+
+| Date                 | Label                                  | Amount (EUR) | Problem                              |
+|----------------------|----------------------------------------|--------------|--------------------------------------|
+| 3 months ago, Day 12 | DD STREAMGALAXY                        | 12.99 x 2    | Identical subscription records.      |
+| 2 months ago, Day 12 | DD STREAMGALAXY                        | 12.99 x 2    | Repeated identical charges.          |
+| 2 months ago, Day 14 | CARD HYPERION SUPERMARKET               | 132.40 x 2   | Identical supermarket records.       |
+| last month, Day 12   | DD STREAMGALAXY                        | 15.99 + 12.99| Multiple charges and price change.   |
+| last month, Day 14   | DD GALACTIC PRIME MONTHLY SUBSCRIPTION | 29.99        | Newly observed subscription.         |
+| 3 months ago, Day 7  | DD VOGON INSURANCE HOME                | 42.00        | Potential overlapping coverage.      |
+| 3 months ago, Day 8  | DD TOWEL INSURANCE HOME CONTENTS       | 38.00        | Potential overlapping coverage.      |
+| 2 months ago, Day 7  | DD VOGON INSURANCE HOME                | 42.00        | Potential overlapping coverage.      |
+| 2 months ago, Day 8  | DD TOWEL INSURANCE HOME CONTENTS       | 38.00        | Potential overlapping coverage.      |
+| last month, Day 7    | DD VOGON INSURANCE HOME                | 42.00        | Potential overlapping coverage.      |
+| last month, Day 8    | DD TOWEL INSURANCE HOME CONTENTS       | 38.00        | Potential overlapping coverage.      |
+
+
+ANOMALY 1 - STREAMGALAXY DUPLICATE CHARGES
+
+Two identical EUR 12.99 records appear on Day 12 in each
+of the first two months. Last month, two charges of
+EUR 15.99 and EUR 12.99 were recorded.
+
+Total StreamGalaxy spending:
+25.98 + 25.98 + 28.98 = EUR 80.94.
+
+Potential unnecessary charges:
+12.99 x 3 = EUR 38.97.
+
+The household should verify whether two subscriptions exist
+or whether the same subscription is being billed twice.
+
+Status: Confirmed identical records in the first two months;
+duplicate billing remains unconfirmed.
+
+
+ANOMALY 2 - HYPERION SUPERMARKET DUPLICATE PAYMENT
+
+Two identical EUR 132.40 payments appear on Day 14,
+2 months ago.
+
+Total charged: 132.40 x 2 = EUR 264.80.
+Potential duplicate amount: EUR 132.40.
+
+Receipts and bank transaction references should be checked
+to determine whether these represent separate purchases.
+
+Status: Confirmed identical records; duplicate payment
+remains unconfirmed.
+
+
+ANOMALY 3 - STREAMGALAXY PRICE CHANGE
+
+One StreamGalaxy charge increased from EUR 12.99 to
+EUR 15.99 last month.
+
+Price difference: 15.99 - 12.99 = EUR 3.00.
+Percentage difference: (3.00 / 12.99) x 100 = 23.09%.
+
+Possible explanations include a price increase, a plan
+upgrade or a separate subscription.
+
+Status: Confirmed price difference; cause unverified.
+
+
+ANOMALY 4 - GALACTIC PRIME SUBSCRIPTION
+
+A new EUR 29.99 subscription charge appeared on Day 14
+of last month, with no equivalent charge in the previous
+two months.
+
+Potential annual cost:
+29.99 x 12 = EUR 359.88.
+
+The household should verify its authorisation, usefulness
+and relevance after relocation.
+
+Status: Confirmed newly observed charge; authorisation
+and necessity require verification.
+
+
+ANOMALY 5 - POTENTIALLY OVERLAPPING HOME INSURANCE
+
+Two home-related insurance policies are charged every month:
+
+- Vogon Insurance Home: EUR 42.00.
+- Towel Insurance Home Contents: EUR 38.00.
+
+Combined monthly cost: EUR 80.00.
+Combined annual cost: 80.00 x 12 = EUR 960.00.
+
+The policies may overlap or cover different risks. Their
+terms should be compared before cancelling either policy.
+
+Status: Potential overlap; duplicate coverage not confirmed.
+
+
+ANOMALY SUMMARY
+
+Three groups of exactly identical transaction records
+were identified.
+
+Potential redundant charges within these identical pairs:
+12.99 + 12.99 + 132.40 = EUR 158.38.
+
+Including the additional suspected StreamGalaxy charge
+from last month:
+158.38 + 12.99 = EUR 171.37.
+
+These amounts require investigation and are not confirmed
+refund entitlements.
+
+No transaction has been classified as fraudulent. All
+recorded charges remain included in the historical totals.
+
+
+3. SAVINGS
+============================================================
+
+| Saving                         | Calculation             | Gain over a year (EUR) |
+|--------------------------------|-------------------------|------------------------|
+| Remove extra StreamGalaxy plan | 12.99 x 12              |                 155.88 |
+| Cancel unused Galactic Prime   | 29.99 x 12              |                 359.88 |
+| Reduce dining expenses by 25%  | (258.00 / 3) x 25% x 12 |                 258.00 |
+| TOTAL ESTIMATED ANNUAL SAVINGS |                         |                 773.76 |
+
+
+RECOMMENDATIONS AND ASSUMPTIONS
+
+1. Remove the extra StreamGalaxy subscription.
+
+   Verify the two charges and retain only one subscription
+   if the second is unnecessary. The calculation assumes
+   that the EUR 15.99 plan is retained and the additional
+   EUR 12.99 monthly charge is eliminated.
+
+   Monthly savings: EUR 12.99.
+   Annual savings: EUR 155.88.
+
+
+2. Cancel Galactic Prime if unused.
+
+   Review the subscription and cancel it if it provides
+   insufficient value. This assumes that the subscription
+   would otherwise continue at EUR 29.99 per month and
+   can be cancelled without additional fees.
+
+   Monthly savings: EUR 29.99.
+   Annual savings: EUR 359.88.
+
+
+3. Reduce restaurant expenditure by 25%.
+
+   Average monthly dining expenditure:
+   258.00 / 3 = EUR 86.00.
+
+   Target monthly budget:
+   86.00 x 75% = EUR 64.50.
+
+   Monthly savings: 86.00 - 64.50 = EUR 21.50.
+   Annual savings: 21.50 x 12 = EUR 258.00.
+
+   This can be achieved through fewer restaurant visits
+   or less expensive dining options. Additional grocery
+   costs could reduce the net savings.
+
+
+TOTAL SAVINGS
+
+Estimated monthly savings:
+12.99 + 29.99 + 21.50 = EUR 64.48.
+
+Estimated annual savings:
+64.48 x 12 = EUR 773.76.
+
+The recommendations address separate expenses, ensuring
+that savings are not counted twice.
+
+Potential refunds, insurance reductions and location-specific
+service cancellations are excluded from this total because
+their financial impact has not been confirmed.
+
+
+4. MONTHLY BUDGET ON MAGRATHEA
+============================================================
+
+BUDGET BASIS
+
+- The confirmed new rent is EUR 1,650.00 per month,
+  including charges.
+- Monthly household income is assumed to remain EUR 6,000.00.
+- The three savings recommendations are assumed to be
+  successfully implemented.
+- Historical prices are used as provisional estimates
+  where Magrathea prices are unavailable.
+- Recurring expenses are retained, while irregular expenses
+  are covered through monthly reserves.
+- One-time relocation purchases are excluded from the
+  regular monthly budget.
+
+
+ESTIMATED MONTHLY BUDGET
+
+| Item                       | Monthly amount (EUR) | Comment                                  |
+|----------------------------|----------------------|------------------------------------------|
+| Rent including charges     |             1,650.00 | Confirmed new rent.                      |
+| Electricity                |                95.37 | Reserve pending rental confirmation.     |
+| Residential Parking        |                60.00 | Possible replacement parking.            |
+| Groceries                  |               621.58 | Adjusted historical monthly average.     |
+| Public Transport           |                96.00 | Replacement transport allowance.         |
+| Fuel                       |                83.20 | Historical monthly average.              |
+| Home Insurance             |                42.00 | Retained pending policy review.          |
+| Home Contents Insurance    |                38.00 | Retained pending policy review.          |
+| Spacecar Insurance         |                54.00 | Assumes continued spacecar ownership.    |
+| Broadband                  |                35.00 | Replacement or transferred service.      |
+| Mobile Plans               |                50.00 | Existing two-person plan.                |
+| StreamGalaxy               |                15.99 | One subscription retained.               |
+| Babel Music Family         |                 9.99 | Existing family subscription.            |
+| Galactic Prime             |                 0.00 | Assumes cancellation.                    |
+| Fitness                    |                45.00 | Possible replacement membership.         |
+| Dining Out                 |                64.50 | Historical average reduced by 25%.       |
+| Leisure & Books            |                49.63 | Historical monthly average.              |
+| School Canteen             |               110.00 | Provisional allowance from latest charge.|
+| Holiday Club & School Items|               109.20 | Reserve for irregular expenses.          |
+| Health & Pharmacy          |                13.07 | Historical monthly average.              |
+| Moving Boxes               |                 0.00 | One-time expense excluded.               |
+| TOTAL MONTHLY EXPENSES     |             3,242.53 | Estimated household budget.              |
+
+
+KEY CALCULATIONS AND ASSUMPTIONS
+
+Housing:
+The current rent is EUR 2,050.00 per month.
+
+Monthly rent reduction:
+2,050.00 - 1,650.00 = EUR 400.00.
+
+Annual rent reduction:
+400.00 x 12 = EUR 4,800.00.
+
+This reduction is separate from the EUR 773.76 annual
+savings identified in Section 3.
+
+
+Electricity and parking:
+The exact charges included in the new rent are unknown.
+
+Average historical electricity cost:
+(95.40 + 102.10 + 88.60) / 3 = EUR 95.37.
+
+Electricity and parking allowances of EUR 95.37 and
+EUR 60.00 respectively are retained as a precaution.
+
+If either expense is included in the new rent, its separate
+allowance should be removed to avoid double-counting.
+The rental agreement should also be checked for any other
+utilities or services included in the charges.
+
+
+Groceries:
+Unadjusted monthly average:
+1,997.15 / 3 = EUR 665.72.
+
+Adjusted monthly estimate:
+(1,997.15 - 132.40) / 3 = EUR 621.58.
+
+One suspected duplicate supermarket payment is excluded
+for forecasting purposes only. If both payments were
+legitimate, the unadjusted average should be restored.
+
+
+Transport:
+Public transport allowance: EUR 96.00.
+
+Average monthly fuel expenditure:
+(68.40 + 112.80 + 68.40) / 3 = EUR 83.20.
+
+Total monthly transport allowance: EUR 179.20.
+
+
+Insurance:
+42.00 + 38.00 + 54.00 = EUR 134.00 per month.
+
+All policies are retained in the budget until their
+coverage and suitability on Magrathea are confirmed.
+
+
+Telecommunications:
+35.00 + 50.00 = EUR 85.00 per month.
+
+Digital subscriptions:
+15.99 + 9.99 = EUR 25.98 per month, assuming the extra
+StreamGalaxy charge and Galactic Prime are eliminated.
+
+
+Children and education:
+The latest school canteen charge of EUR 110.00 is retained
+as a provisional monthly allowance. Its billing frequency
+is not confirmed.
+
+Monthly reserve for irregular children's expenses:
+(240.00 + 87.60) / 3 = EUR 109.20.
+
+Total monthly children and education allowance:
+110.00 + 109.20 = EUR 219.20.
+
+
+Other expenses:
+- Dining out: (258.00 / 3) x 75% = EUR 64.50.
+- Leisure and books: 148.90 / 3 = EUR 49.63.
+- Health and pharmacy: 39.20 / 3 = EUR 13.07.
+- Fitness: EUR 45.00 as a replacement allowance.
+
+The EUR 54.90 moving boxes purchase is excluded from
+the regular budget because it is a one-time expense.
+Other relocation costs remain unknown.
+
+
+LIGHT CITY SERVICES TO CANCEL, TRANSFER OR REPLACE
+
+| Service                        | Monthly cost (EUR) | Recommended action                         |
+|--------------------------------|--------------------|--------------------------------------------|
+| Vogsphere Lettings Rent        |           2,050.00 | Terminate old lease and replace with new.  |
+| Light City Residence Parking   |              60.00 | Cancel and check replacement requirements.  |
+| Light Power Electricity        |              95.37 | Close account and verify rental inclusions.|
+| Light City Transport Pass X2   |              96.00 | Cancel and replace if necessary.           |
+| Zaphod Fitness Club Light City |              45.00 | Cancel or transfer membership.             |
+| Light City School Canteen      |             110.00 | End service and arrange new school meals.  |
+| Subetha Telecom Broadband      |              35.00 | Transfer service or cancel and replace.    |
+
+Electricity is shown at its historical monthly average.
+The school canteen allowance is based on the latest payment.
+
+Home insurance policies should be updated for the new
+residence. Spacecar insurance and mobile plans should be
+reviewed for continued coverage and service availability.
+
+Cancelling a Light City service does not necessarily
+eliminate the underlying household expense. Replacement
+allowances have therefore been retained where appropriate.
+
+
+PROJECTED FINANCIAL BALANCE
+
+| Item                         | Amount (EUR) |
+|------------------------------|--------------|
+| Projected Monthly Income     |     6,000.00 |
+| Estimated Monthly Expenses   |     3,242.53 |
+| ESTIMATED MONTHLY SURPLUS     |     2,757.47 |
+| Estimated Annual Surplus     |    33,089.64 |
+
+Monthly surplus:
+6,000.00 - 3,242.53 = EUR 2,757.47.
+
+Annual surplus:
+2,757.47 x 12 = EUR 33,089.64.
+
+The annual projection assumes stable income and expenses
+and excludes unknown one-time relocation costs.
+
+
+BUDGET COMPARISON
+
+| Item                         | Amount (EUR) |
+|------------------------------|--------------|
+| Historical Monthly Expenses  |     3,674.12 |
+| Projected Magrathea Expenses |     3,242.53 |
+| Estimated Monthly Reduction  |       431.59 |
+| Historical Monthly Surplus   |     2,325.88 |
+| Projected Monthly Surplus    |     2,757.47 |
+
+
+ALTERNATIVE BUDGET SCENARIOS
+
+| Scenario                          | Calculation             | Monthly budget (EUR) |
+|-----------------------------------|-------------------------|----------------------|
+| Savings are not implemented       | 3,242.53 + 64.48        |             3,307.01 |
+| Electricity is included in rent   | 3,242.53 - 95.37        |             3,147.16 |
+| Fitness membership is unnecessary | 3,242.53 - 45.00        |             3,197.53 |
+| Both grocery payments were valid  | 3,242.53 - 621.58+665.72|             3,286.67 |
+
+Each scenario is calculated independently against the
+main projected budget.
+
+
+MANAGEMENT CONCLUSION
+
+The household maintains a positive financial position,
+with a three-month surplus of EUR 6,977.65.
+
+Five financial anomalies require investigation, particularly
+duplicate transaction records, subscription charges and
+potentially overlapping insurance coverage.
+
+The proposed spending reductions offer estimated annual
+savings of EUR 773.76, while the lower rent provides a
+separate annual reduction of EUR 4,800.00.
+
+The projected monthly budget on Magrathea is EUR 3,242.53,
+leaving an estimated monthly surplus of EUR 2,757.47.
+
+Based on the available data, regular household expenditure
+appears affordable after relocation, provided both salaries
+remain unchanged.
+
+Before moving, the household should verify rental inclusions,
+replacement service prices, insurance coverage and school
+expenses, resolve the identified billing anomalies and
+reserve sufficient funds for one-time relocation costs.
+
+All historical figures have been reconciled against
+statements.csv. Forecasts, potential savings and uncertain
+expenses have been distinguished from confirmed transactions.
+No external prices or transactions have been introduced.
